@@ -1,0 +1,40 @@
+my-react-app/
+│
+├── Dockerfile
+├── package.json
+├── package-lock.json
+├── public/
+└── src/
+
+npm run build
+# ---------- Stage 1: Build the React app ----------
+FROM node:18-alpine AS build
+
+# Set working directory inside container
+WORKDIR /app
+
+# Copy package files and install dependencies
+COPY package*.json ./
+RUN npm ci
+
+# Copy the rest of the app and build it
+COPY . .
+RUN npm run build
+
+
+# ---------- Stage 2: Serve with NGINX ----------
+FROM nginx:alpine
+
+# Copy React build from previous stage to NGINX html directory
+COPY --from=build /app/build /usr/share/nginx/html
+
+# Expose port 80
+EXPOSE 80
+
+# Start NGINX
+CMD ["nginx", "-g", "daemon off;"]
+# 1️⃣ Build the image
+docker build -t react-multistage-app .
+
+# 2️⃣ Run the container
+docker run -p 3000:80 react-multistage-app
